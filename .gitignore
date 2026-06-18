@@ -1,0 +1,27 @@
+# Ambientes virtuais e pacotes
+.venv/
+venv/
+env/
+bin/
+lib/
+share/
+Include/
+
+# Cache do Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Configurações locais e sensíveis
+.env
+.claude/
+
+# Ignorar todas as imagens de debug/teste e resultados
+*.png
+# Permitir apenas o template da ficha e a referência
+!Ficha DnD.png
+!Ficha DnD - referencia.png

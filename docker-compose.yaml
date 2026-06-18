@@ -1,0 +1,52 @@
+version: "3.8"
+
+services:
+  chroma:
+    image: chromadb/chroma:latest
+    ports:
+      - "8002:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      - ALLOW_RESET=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+
+  backend:
+    build: .
+    ports:
+      - "8003:8003"
+    depends_on:
+      - chroma
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - CHROMA_HOST=chroma
+      - CHROMA_PORT=8000
+      - VAULT_PATH=/vault
+    volumes:
+      - "../consultor-regras-dnd/vault_items.json:/app/vault_items.json:ro"
+      - "../consultor-regras-dnd/vault_rules.json:/app/vault_rules.json:ro"
+      - "../Antigravity:/vault:rw"
+    command: >
+      sh -c "python seed_data.py && uvicorn backend.main:app --host 0.0.0.0 --port 8003"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/api/v1/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+
+  frontend:
+    build: .
+    ports:
+      - "8502:8502"
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      - BACKEND_URL=http://backend:8003
+    command: >
+      streamlit run frontend.py --server.port 8502 --server.address 0.0.0.0
+
+volumes:
+  chroma_data:
